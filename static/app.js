@@ -73,6 +73,26 @@ function mapCluster(city, cityNodes) {
     count = cityNodes.length;
   return `<g class="map-pin ${tone}${selected ? " selected" : ""}" transform="translate(${p.x} ${p.y})" data-city="${esc(city)}" role="button" tabindex="0" aria-pressed="${!!selected}" aria-label="${esc(city)}，${count} 台服务器，点击切换机器"><circle class="map-pin-halo" r="20"/><circle class="map-pin-ring" r="${count > 1 ? 13 : 10}"/>${count > 1 ? `<text class="map-pin-count" text-anchor="middle" dominant-baseline="central">${count}</text>` : '<circle class="map-pin-core" r="5"/>'}<circle class="map-pin-hit" r="22"/></g>`;
 }
+function mapLabel(city, cityNodes) {
+  const selected = cityNodes.some((n) => n.id === selectedNodeId);
+  const usage = (node, key) =>
+    node.online && Number.isFinite(Number(node[key]))
+      ? `${Number(node[key]).toFixed(1)}%`
+      : "—";
+  return `<article class="map-label-card${selected ? " selected" : ""}" data-city="${esc(city)}">
+    <div class="map-label-head"><strong>${esc(city)}</strong><span>${cityNodes.length} 台 VPS</span></div>
+    ${cityNodes
+      .map(
+        (
+          n,
+        ) => `<button class="map-label-node${n.id === selectedNodeId ? " selected" : ""}" data-node="${esc(n.id)}" aria-pressed="${n.id === selectedNodeId}">
+          <span class="map-label-name"><i class="map-status-dot ${nodeTone(n)}"></i><strong>${esc(n.name)}</strong><em>${n.online ? "在线" : "离线"}</em></span>
+          <span class="map-label-specs">${n.online ? `${esc(n.cores)} 核 · ${fmtBytes(n.memoryTotal)} 内存 · ${fmtBytes(n.diskTotal)} 磁盘` : "等待节点上报"}</span>
+          <span class="map-label-usage">CPU <b>${usage(n, "cpu")}</b><span>内存 <b>${usage(n, "memory")}</b></span><span>磁盘 <b>${usage(n, "disk")}</b></span></span>
+        </button>`,
+      )
+      .join("")}</article>`;
+}
 function mapRow(n) {
   let tone = nodeTone(n),
     p = mapPoints[n.id],
@@ -101,6 +121,14 @@ function renderMap(data) {
         cityNodes = data.filter((n) => mapPoints[n.id]?.city === name);
       return `<g class="map-city"><text x="${p.labelX}" y="${p.labelY}">${esc(name)}</text></g>${mapCluster(name, cityNodes)}`;
     })
+    .join("");
+  el("mapLabels").innerHTML = cities
+    .map((name) =>
+      mapLabel(
+        name,
+        data.filter((n) => mapPoints[n.id]?.city === name),
+      ),
+    )
     .join("");
   el("mapNodeList").innerHTML = data.map(mapRow).join("");
 }
@@ -380,6 +408,12 @@ el("mapMarkers").addEventListener("keydown", (e) => {
       selectMapCity(pin.dataset.city);
     }
   }
+});
+el("mapLabels").addEventListener("click", (e) => {
+  const node = e.target.closest(".map-label-node[data-node]");
+  if (!node) return;
+  selectedNodeId = node.dataset.node;
+  render();
 });
 el("mapNodeList").addEventListener("click", (e) => {
   let task = e.target.closest(".task-open");
