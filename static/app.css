@@ -1977,10 +1977,29 @@ footer {
 }
 
 /* On-map VPS parameter labels */
+.map-connectors {
+  z-index: 1;
+  pointer-events: none;
+}
+#mapMarkers {
+  z-index: 2;
+}
+.map-connector {
+  fill: none;
+  stroke: #6ee7b7;
+  stroke-width: 1.5;
+  stroke-opacity: 0.65;
+  vector-effect: non-scaling-stroke;
+}
+.map-connector.selected {
+  stroke: #4ade80;
+  stroke-width: 2;
+  stroke-opacity: 0.95;
+}
 .map-labels {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 3;
   pointer-events: none;
 }
 .map-label-card {
@@ -2121,6 +2140,11 @@ footer {
     width: 100%;
     height: auto;
     aspect-ratio: 2/1;
+  }
+  .map-canvas .map-connectors {
+    inset: 0;
+    height: 100%;
+    aspect-ratio: auto;
   }
   .map-labels {
     position: relative;

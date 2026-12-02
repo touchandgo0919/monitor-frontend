@@ -93,6 +93,46 @@ function mapLabel(city, cityNodes) {
       )
       .join("")}</article>`;
 }
+function updateMapConnectors() {
+  const canvas = document.querySelector(".map-canvas");
+  const overlay = el("mapConnectors");
+  const bounds = canvas.getBoundingClientRect();
+  overlay.setAttribute("viewBox", `0 0 ${bounds.width} ${bounds.height}`);
+  overlay.replaceChildren();
+  if (!bounds.width || !bounds.height) return;
+  for (const card of el("mapLabels").querySelectorAll(".map-label-card")) {
+    if (getComputedStyle(card).display === "none") continue;
+    const pin = [...el("mapMarkers").querySelectorAll(".map-pin")].find(
+      (item) => item.dataset.city === card.dataset.city,
+    );
+    if (!pin) continue;
+    const marker = pin.getBoundingClientRect();
+    const label = card.getBoundingClientRect();
+    const x1 = marker.left + marker.width / 2 - bounds.left;
+    const y1 = marker.top + marker.height / 2 - bounds.top;
+    let x2 = Math.max(
+      label.left + 12,
+      Math.min(x1 + bounds.left, label.right - 12),
+    );
+    let y2 = Math.max(
+      label.top + 12,
+      Math.min(y1 + bounds.top, label.bottom - 12),
+    );
+    if (x1 + bounds.left >= label.left && x1 + bounds.left <= label.right)
+      y2 = y1 + bounds.top < label.top ? label.top : label.bottom;
+    else if (y1 + bounds.top >= label.top && y1 + bounds.top <= label.bottom)
+      x2 = x1 + bounds.left < label.left ? label.left : label.right;
+    x2 -= bounds.left;
+    y2 -= bounds.top;
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", `M ${x1} ${y1} L ${x2} ${y2}`);
+    path.setAttribute(
+      "class",
+      `map-connector${card.classList.contains("selected") ? " selected" : ""}`,
+    );
+    overlay.append(path);
+  }
+}
 function mapRow(n) {
   let tone = nodeTone(n),
     p = mapPoints[n.id],
@@ -130,6 +170,7 @@ function renderMap(data) {
       ),
     )
     .join("");
+  requestAnimationFrame(updateMapConnectors);
   el("mapNodeList").innerHTML = data.map(mapRow).join("");
 }
 function selectMapCity(city) {
@@ -415,6 +456,9 @@ el("mapLabels").addEventListener("click", (e) => {
   selectedNodeId = node.dataset.node;
   render();
 });
+window.addEventListener("resize", () =>
+  requestAnimationFrame(updateMapConnectors),
+);
 el("mapNodeList").addEventListener("click", (e) => {
   let task = e.target.closest(".task-open");
   if (task) {
