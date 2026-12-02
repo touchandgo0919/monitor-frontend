@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Home 管理员授权</title>
+    <style>
+      body {
+        font:
+          16px -apple-system,
+          BlinkMacSystemFont,
+          "PingFang SC",
+          sans-serif;
+        background: #f6f8fb;
+        color: #263440;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+      }
+      .box {
+        background: white;
+        border: 1px solid #e4e9ef;
+        border-radius: 16px;
+        padding: 32px;
+        max-width: 360px;
+        margin: 20px;
+        box-shadow: 0 8px 30px #17283b0a;
+      }
+      h1 {
+        font-size: 19px;
+        margin: 0 0 12px;
+      }
+      p {
+        color: #687583;
+        line-height: 1.6;
+      }
+      a {
+        color: #168460;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="box">
+      <h1>Home 管理员授权</h1>
+      <p id="status">正在检查 Home 登录状态…</p>
+      <a
+        id="homeLink"
+        href="https://home.zhaoyouning.com/"
+        target="_blank"
+        rel="noopener"
+        hidden
+        >打开 Home 登录</a
+      >
+    </div>
+    <script>
+      const token = localStorage.getItem("nav-visible-token") || "";
+      const status = document.getElementById("status");
+      const auto = new URLSearchParams(location.search).get("auto") === "1";
+      if (auto && token) {
+        const form = document.createElement("form");
+        form.method = "POST";
+        form.action = "https://vps.zhaoyouning.com/api/login";
+        const field = document.createElement("input");
+        field.type = "hidden";
+        field.name = "token";
+        field.value = token;
+        form.appendChild(field);
+        document.body.appendChild(form);
+        status.textContent = "正在验证 Home 管理员身份…";
+        form.submit();
+      } else if (auto) {
+        location.replace("https://vps.zhaoyouning.com/?auth=missing");
+      } else if (window.opener && token) {
+        window.opener.postMessage(
+          { type: "vps-home-auth", token },
+          "https://vps.zhaoyouning.com",
+        );
+        status.textContent = "已发送登录请求，可返回监控页。";
+        setTimeout(() => window.close(), 1800);
+      } else {
+        if (window.opener)
+          window.opener.postMessage(
+            { type: "vps-home-auth-missing" },
+            "https://vps.zhaoyouning.com",
+          );
+        status.textContent =
+          "当前没有 Home 登录会话。请先打开 Home 登录，再返回监控页点击登录。";
+        document.getElementById("homeLink").hidden = false;
+      }
+    </script>
+  </body>
+</html>
